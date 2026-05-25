@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>বে অব বেঙ্গল নিউজ - কার্ড জেনারেটর</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- html2canvas CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- React & Babel CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Hind Siliguri', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ওপরে দেওয়া সম্পূর্ণ রিঅ্যাক্ট কোডটি এখানে অটোমেটিক কাজ করবে।
+        // (নিচের স্ক্রিপ্ট ট্যাগে কোডটি রান হবে)
+        const DEFAULT_IMAGES = [
+          "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",
+          "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
+          "https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=800&q=80"
+        ];
+
+        const LOGO_TEMPLATES = [
+          { id: 'bay-of-bengal', name: 'বে অব বেঙ্গল নিউজ', icon: '🌊', text: 'বে অব বেঙ্গল নিউজ', color: '#0284C7' },
+          { id: 'bengal-news', name: 'বাংলাদেশ বার্তা', icon: '🇧🇩', text: 'বাংলাদেশ বার্তা', color: '#E11D48' },
+          { id: 'somoy-star', name: 'সময় প্রতিদিন', icon: '⏱️', text: 'সময় প্রতিদিন', color: '#D97706' },
+          { id: 'custom', name: 'নিজস্ব লোগো', icon: '⚙️', text: 'কাস্টম মিডিয়া', color: '#4B5563' }
+        ];
+
+        function App() {
+          const [darkMode, setDarkMode] = React.useState(false);
+          const [headline, setHeadline] = React.useState("বঙ্গোপসাগরে সৃষ্টি হচ্ছে গভীর নিম্নচাপ, সমুদ্রবন্দরে ৩ নম্বর সতর্ক সংকেত জারি");
+          const [category, setCategory] = React.useState("আবহাওয়া");
+          const [categoryColor, setCategoryColor] = React.useState("#0284C7");
+          const [newsDate, setNewsDate] = React.useState(new Date().toISOString().split('T')[0]);
+          const [newsUrl, setNewsUrl] = React.useState("www.bayofbengalnews.com");
+          const [logoOption, setLogoOption] = React.useState("bay-of-bengal");
+          const [customLogoText, setCustomLogoText] = React.useState("কাস্টম নিউজ");
+          const [customLogoFile, setCustomLogoFile] = React.useState(null);
+          
+          const [template, setTemplate] = React.useState("marine-deep");
+          const [aspectRatio, setAspectRatio] = React.useState("4-5");
+          const [imageSrc, setImageSrc] = React.useState(DEFAULT_IMAGES[0]);
+          const [imageZoom, setImageZoom] = React.useState(100);
+          const [imageYPosition, setImageYPosition] = React.useState(50);
+          const [showWatermark, setShowWatermark] = React.useState(true);
+          const [watermarkText, setWatermarkText] = React.useState("BAY OF BENGAL NEWS");
+
+          const [generatedCaption, setGeneratedCaption] = React.useState("");
+          const [toast, setToast] = React.useState(null);
+          const [exporting, setExporting] = React.useState(false);
+
+          const cardRef = React.useRef(null);
+          const fileInputRef = React.useRef(null);
+          const logoInputRef = React.useRef(null);
+
+          React.useEffect(() => {
+            const convertToBengaliNums = (str) => {
+              const banglaNums = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+              return String(str).split('').map(c => banglaNums[c] || c).join('');
+            };
+            const getBanglaDate = (dStr) => {
+              if (!dStr) return '';
+              const d = new Date(dStr);
+              const m = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+              return `${convertToBengaliNums(d.getDate())} ${m[d.getMonth()]} ${convertToBengaliNums(d.getFullYear())}`;
+            };
+            setGeneratedCaption(`🔥 ${category} | ${headline}\n\n📅 তারিখ: ${getBanglaDate(newsDate)}\n🌐 বিস্তারিত: ${newsUrl}`);
+          }, [headline, category, newsDate, newsUrl]);
+
+          const showToast = (msg) => {
+            setToast(msg);
+            setTimeout(() => setToast(null), 3000);
+          };
+
+          const handleImageUpload = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (event) => { setImageSrc(event.target.result); };
+              reader.readAsDataURL(file);
+            }
+          };
+
+          const downloadCard = async () => {
+            if (!window.html2canvas) return;
+            setExporting(true);
+            showToast("নিউজ কার্ড তৈরি হচ্ছে...");
+            try {
+              const canvas = await window.html2canvas(cardRef.current, { useCORS: true, allowTaint: true, scale: 2 });
+              const link = document.createElement("a");
+              link.download = `NewsCard_${Date.now()}.png`;
+              link.href = canvas.toDataURL("image/png");
+              link.click();
+              showToast("ডাউনলোড সম্পন্ন হয়েছে!");
+            } catch (err) {
+              showToast("ডাউনলোড ব্যর্থ হয়েছে।");
+            } finally {
+              setExporting(false);
+            }
+          };
+
+          return (
+            <div className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+              {toast && <div className="fixed top-6 right-6 z-50 bg-blue-600 text-white px-5 py-3 rounded-xl shadow-xl text-sm">{toast}</div>}
+              
+              <header className="border-b p-4 flex justify-between items-center bg-white dark:bg-slate-900">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xl">🌊</span>
+                  <h1 className="text-lg font-bold">বে অব বেঙ্গল নিউজ কার্ড ইঞ্জিন</h1>
+                </div>
+                <button onClick={() => setDarkMode(!darkMode)} class="p-2 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                  {darkMode ? "☀️ লাইট মোড" : "🌙 ডার্ক মোড"}
+                </button>
+              </header>
+
+              <main className="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                {/* কন্ট্রোল প্যানেল */}
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border dark:border-slate-800 space-y-3">
+                    <h3 className="font-bold text-sm text-blue-500">১. টেক্সট ইনপুট</h3>
+                    <textarea value={headline} onChange={(e) => setHeadline(e.target.value)} rows="3" class="w-full p-2 border dark:border-slate-700 bg-transparent rounded-lg text-sm" />
+                    <div class="grid grid-cols-2 gap-2">
+                      <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} class="p-2 border dark:border-slate-700 bg-transparent rounded-lg text-xs" />
+                      <input type="color" value={categoryColor} onChange={(e) => setCategoryColor(e.target.value)} class="w-full h-8 cursor-pointer" />
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border dark:border-slate-800 space-y-2">
+                    <h3 className="font-bold text-sm text-blue-500">২. ইমেজ আপলোড</h3>
+                    <div onClick={() => fileInputRef.current.click()} class="border-2 border-dashed p-4 text-center cursor-pointer rounded-lg text-xs text-slate-400">ছবি আপলোড করতে ক্লিক করুন</div>
+                    <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" class="hidden" />
+                    <input type="range" min="50" max="200" value={imageZoom} onChange={(e) => setImageZoom(Number(e.target.value))} class="w-full" />
+                  </div>
+                </div>
+
+                {/* প্রিভিউ এরিয়া */}
+                <div className="lg:col-span-7 flex flex-col items-center space-y-4">
+                  <div ref={cardRef} className={`shadow-xl overflow-hidden relative flex flex-col justify-between ${aspectRatio === '4-5' ? 'w-[360px] h-[450px]' : 'w-[360px] h-[360px]'} ${template === 'marine-deep' ? 'bg-slate-950 text-white' : 'bg-white text-slate-900'}`}>
+                    <div class="p-4 flex justify-between items-center border-b dark:border-slate-800">
+                      <span class="font-bold text-xs">🌊 বে অব বেঙ্গল নিউজ</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded text-white" style={{backgroundColor: categoryColor}}>{category}</span>
+                    </div>
+                    <div class="flex-grow overflow-hidden bg-black">
+                      <img src={imageSrc} class="w-full h-full object-cover" style={{transform: `scale(${imageZoom/100})`}} />
+                    </div>
+                    <div class="p-4 bg-slate-900 text-white">
+                      <h2 class="font-bold text-xl leading-snug">{headline}</h2>
+                      <div class="text-[10px] text-slate-400 mt-2">{newsUrl}</div>
+                    </div>
+                  </div>
+
+                  <button onClick={downloadCard} class="bg-blue-600 text-white font-bold py-2 px-6 rounded-xl shadow hover:bg-blue-700 transition w-[360px]">
+                    💾 ইমেজ ডাউনলোড করুন
+                  </button>
+                </div>
+              </main>
+            </div>
+          );
+        }
+
+        const root = tragedies.createRoot(document.getElementById('root'));
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
